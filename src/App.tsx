@@ -46,7 +46,7 @@ export default function App() {
         <a className="mt-9 inline-flex gap-4 rounded-full bg-[#20211e] px-7 py-4 text-sm text-white hover:bg-[#55564d]" href="#shop">Discover the collection <span>↗</span></a>
         <p className="mt-12 text-xs uppercase tracking-[0.18em] text-[#8a897f]">Imagine. Create. Express.</p>
       </div>
-      <div className="art-panel" aria-label="Abstract colorful artistic shapes"><div className="art-sun"/><div className="art-arch"/><div className="art-orbit"/><div className="art-caption">THE ART OF<br/>EVERYDAY</div><div className="art-number">M / 001</div></div>
+      <div className="art-panel" aria-label="Abstract colorful artistic shapes"><div className="art-sun"/><div className="art-arch"/><div className="hero-orbit"/><div className="art-caption">THE ART OF<br/>EVERYDAY</div><div className="art-number">M / 001</div></div>
     </section>
 
     <section id="collections" className="bg-[#eae8e0] px-6 py-20 md:px-10 md:py-28"><div className="mx-auto max-w-7xl">
