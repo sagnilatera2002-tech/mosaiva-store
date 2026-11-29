@@ -8,7 +8,7 @@
 .art-panel:before{content:"";position:absolute;width:70%;aspect-ratio:1;border-radius:50%;background:#e98c61;top:8%;left:15%;z-index:-1}
 .art-sun{position:absolute;width:44%;aspect-ratio:1;border-radius:50%;background:#e8c75e;top:18%;right:10%;mix-blend-mode:multiply}
 .art-arch{position:absolute;width:48%;height:70%;bottom:-12%;left:18%;border:35px solid #5d7165;border-bottom:0;border-radius:48% 48% 0 0;transform:rotate(-12deg)}
-.art-orbit{position:absolute;width:75%;height:30%;border:2px solid #f7f5f0;border-radius:50%;left:12%;top:42%;transform:rotate(-34deg)}
+.hero-orbit{position:absolute;width:75%;height:30%;border:2px solid #f7f5f0;border-radius:50%;left:12%;top:42%;transform:rotate(-34deg)}
 .art-caption{position:absolute;right:8%;bottom:9%;font-family:Georgia,serif;font-size:20px;line-height:1.05;letter-spacing:-.04em}.art-number{position:absolute;left:8%;top:7%;font-size:9px;letter-spacing:.2em}
 .collection-card{min-height:310px;background:#f7f5f0;padding:24px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .2s,box-shadow .2s}.collection-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #20211e0c}
 .collection-shape{align-self:center;font-size:100px;line-height:1;color:#c77b57}.collection-card:nth-child(2) .collection-shape{color:#718274}.collection-card:nth-child(3) .collection-shape{color:#d1aa48}
