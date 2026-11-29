@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 type StoreVariant = { id: number; title: string; price: number; is_default: boolean };
 type StoreProduct = { id: string; title: string; description: string; images: { src: string; is_default: boolean }[]; variants: StoreVariant[] };
 type CartLine = { product: StoreProduct; variant: StoreVariant; quantity: number };
+type ShippingOption = { method: string; price: number };
 
 const collections = [
   { name: "Wearable art", note: "Everyday pieces with personality", mark: "01", category: "Wearable" },
@@ -34,6 +35,11 @@ export default function App() {
   const [chosenVariantId, setChosenVariantId] = useState<number | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [shippingAddress, setShippingAddress] = useState({ first_name: "", last_name: "", country: "US", address1: "", city: "", zip: "" });
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
+  const [selectedShipping, setSelectedShipping] = useState<string | null>(null);
+  const [shippingError, setShippingError] = useState("");
+  const [shippingLoading, setShippingLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +71,7 @@ export default function App() {
   const cartCount = cart.reduce((total, line) => total + line.quantity, 0);
   const cartSubtotal = cart.reduce((total, line) => total + line.variant.price * line.quantity, 0);
   const chosenVariant = chosenProduct?.variants.find((variant) => variant.id === chosenVariantId) || chosenProduct?.variants.find((variant) => variant.is_default) || chosenProduct?.variants[0];
+  const selectedShippingOption = shippingOptions.find((option) => option.method === selectedShipping);
 
   function openProduct(product: StoreProduct) {
     setChosenProduct(product);
@@ -72,6 +79,7 @@ export default function App() {
   }
   function addToCart() {
     if (!chosenProduct || !chosenVariant) return;
+    setShippingOptions([]); setSelectedShipping(null); setShippingError("");
     setCart((current) => {
       const existing = current.find((line) => line.product.id === chosenProduct.id && line.variant.id === chosenVariant.id);
       if (existing) return current.map((line) => line === existing ? { ...line, quantity: line.quantity + 1 } : line);
@@ -81,7 +89,19 @@ export default function App() {
     setCartOpen(true);
   }
   function changeQuantity(productId: string, variantId: number, delta: number) {
+    setShippingOptions([]); setSelectedShipping(null); setShippingError("");
     setCart((current) => current.map((line) => line.product.id === productId && line.variant.id === variantId ? { ...line, quantity: line.quantity + delta } : line).filter((line) => line.quantity > 0));
+  }
+  async function requestShippingQuote(event: { preventDefault(): void }) {
+    event.preventDefault(); setShippingLoading(true); setShippingError(""); setShippingOptions([]); setSelectedShipping(null);
+    try {
+      const response = await fetch("/api/shipping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ line_items: cart.map((line) => ({ product_id: line.product.id, variant_id: line.variant.id, quantity: line.quantity })), address_to: shippingAddress }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || "Could not calculate shipping.");
+      const options = body.options as ShippingOption[];
+      setShippingOptions(options); setSelectedShipping(options[0]?.method ?? null);
+    } catch (error) { setShippingError(error instanceof Error ? error.message : "Shipping quote unavailable. Please try again."); }
+    finally { setShippingLoading(false); }
   }
 
   return <main className="min-h-screen bg-[#f7f5f0] text-[#20211e]">
@@ -141,7 +161,7 @@ export default function App() {
     {chosenProduct && <div className="modal-backdrop" role="presentation" onClick={() => setChosenProduct(null)}><section className="preview-modal product-modal" role="dialog" aria-modal="true" aria-labelledby="live-product-title" onClick={(event) => event.stopPropagation()}><button className="modal-close" type="button" onClick={() => setChosenProduct(null)} aria-label="Close product">×</button>{chosenProduct.images[0]?.src ? <img className="live-product-image modal-image" src={chosenProduct.images[0].src} alt={chosenProduct.title}/> : <div className="live-product-placeholder modal-image">M</div>}<p className="eyebrow mt-6">PRINTIFY PRODUCT</p><h2 id="live-product-title" className="mt-2 text-3xl tracking-[-.04em]">{chosenProduct.title}</h2><p className="mt-3 max-h-28 overflow-auto text-sm leading-6 text-[#66665f]">{chosenProduct.description}</p><label className="mt-5 block text-xs font-semibold uppercase tracking-wider">Choose an option<select className="variant-select mt-2" value={chosenVariantId ?? ""} onChange={(event) => setChosenVariantId(Number(event.target.value))}>{chosenProduct.variants.map((variant)=><option key={variant.id} value={variant.id}>{variant.title} — {money(variant.price)}</option>)}</select></label><p className="mt-5 text-xl">{chosenVariant ? money(chosenVariant.price) : "—"}</p><button type="button" disabled={!chosenVariant} className="mt-5 w-full rounded-full bg-[#20211e] px-6 py-3.5 text-sm text-white disabled:opacity-40" onClick={addToCart}>Add to bag</button><p className="mt-3 text-xs leading-5 text-[#8a897f]">Shipping and final checkout totals will be calculated after the destination is entered. Checkout is not enabled yet.</p></section></div>}
 
     {cartOpen && <div className="cart-backdrop" role="presentation" onClick={() => setCartOpen(false)}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" onClick={(event) => event.stopPropagation()}><div className="flex items-center justify-between border-b border-[#e7e4dc] pb-5"><div><p className="eyebrow">YOUR SELECTION</p><h2 id="cart-title" className="mt-1 text-2xl">Shopping bag ({cartCount})</h2></div><button type="button" className="modal-close inline-static" onClick={() => setCartOpen(false)} aria-label="Close bag">×</button></div>
-      {cart.length===0 ? <p className="py-12 text-sm text-[#77766e]">Your bag is empty. Explore the shop to find something you love.</p> : <><div className="cart-lines">{cart.map((line)=><div key={`${line.product.id}-${line.variant.id}`} className="cart-line"><div className="min-w-0 flex-1"><h3 className="font-medium">{line.product.title}</h3><p className="mt-1 text-xs text-[#8a897f]">{line.variant.title} · {money(line.variant.price)}</p><div className="quantity-control mt-3"><button type="button" onClick={() => changeQuantity(line.product.id,line.variant.id,-1)} aria-label="Decrease quantity">−</button><span>{line.quantity}</span><button type="button" onClick={() => changeQuantity(line.product.id,line.variant.id,1)} aria-label="Increase quantity">+</button></div></div><strong className="text-sm">{money(line.variant.price*line.quantity)}</strong></div>)}</div><div className="mt-auto border-t border-[#e7e4dc] pt-5"><div className="flex justify-between text-sm"><span>Subtotal</span><strong>{money(cartSubtotal)}</strong></div><p className="mt-2 text-xs leading-5 text-[#8a897f]">Shipping and applicable taxes are not included yet. Checkout will open once shipping quotes and the store owner's payment provider are connected.</p><button type="button" disabled className="mt-5 w-full rounded-full bg-[#20211e] px-6 py-3.5 text-sm text-white opacity-40">Checkout — coming next</button></div></>}
+      {cart.length===0 ? <p className="py-12 text-sm text-[#77766e]">Your bag is empty. Explore the shop to find something you love.</p> : <><div className="cart-lines">{cart.map((line)=><div key={`${line.product.id}-${line.variant.id}`} className="cart-line"><div className="min-w-0 flex-1"><h3 className="font-medium">{line.product.title}</h3><p className="mt-1 text-xs text-[#8a897f]">{line.variant.title} · {money(line.variant.price)}</p><div className="quantity-control mt-3"><button type="button" onClick={() => changeQuantity(line.product.id,line.variant.id,-1)} aria-label="Decrease quantity">−</button><span>{line.quantity}</span><button type="button" onClick={() => changeQuantity(line.product.id,line.variant.id,1)} aria-label="Increase quantity">+</button></div></div><strong className="text-sm">{money(line.variant.price*line.quantity)}</strong></div>)}</div><div className="mt-auto border-t border-[#e7e4dc] pt-5"><div className="flex justify-between text-sm"><span>Items subtotal</span><strong>{money(cartSubtotal)}</strong></div><form className="shipping-form mt-5" onSubmit={requestShippingQuote}><p className="eyebrow">DELIVERY DESTINATION</p><div className="mt-3 grid grid-cols-2 gap-2"><input required placeholder="First name" value={shippingAddress.first_name} onChange={(event) => setShippingAddress({ ...shippingAddress, first_name: event.target.value })}/><input required placeholder="Last name" value={shippingAddress.last_name} onChange={(event) => setShippingAddress({ ...shippingAddress, last_name: event.target.value })}/></div><input required placeholder="Street address" className="mt-2" value={shippingAddress.address1} onChange={(event) => setShippingAddress({ ...shippingAddress, address1: event.target.value })}/><div className="mt-2 grid grid-cols-2 gap-2"><input required placeholder="City" value={shippingAddress.city} onChange={(event) => setShippingAddress({ ...shippingAddress, city: event.target.value })}/><input required placeholder="Postal / ZIP code" value={shippingAddress.zip} onChange={(event) => setShippingAddress({ ...shippingAddress, zip: event.target.value })}/></div><input required minLength={2} maxLength={2} className="mt-2 uppercase" placeholder="Country code (e.g. US)" value={shippingAddress.country} onChange={(event) => setShippingAddress({ ...shippingAddress, country: event.target.value.toUpperCase() })}/><button type="submit" disabled={shippingLoading} className="mt-3 w-full rounded-full border border-[#20211e] px-5 py-3 text-sm disabled:opacity-50">{shippingLoading ? "Calculating…" : "Calculate shipping"}</button></form>{shippingError && <p role="alert" className="mt-3 text-xs text-red-700">{shippingError}</p>}{shippingOptions.length>0 && <div className="mt-4"><p className="eyebrow">AVAILABLE SHIPPING</p>{shippingOptions.map((option)=><label key={option.method} className="shipping-choice mt-2"><input type="radio" name="shipping-method" checked={selectedShipping===option.method} onChange={() => setSelectedShipping(option.method)}/><span className="flex-1 capitalize">{option.method.replaceAll("_"," ")}</span><strong>{money(option.price)}</strong></label>)}<div className="mt-4 flex justify-between border-t border-[#e7e4dc] pt-4 text-sm"><span>Estimated total before taxes</span><strong>{money(cartSubtotal+(selectedShippingOption?.price||0))}</strong></div></div>}<p className="mt-3 text-xs leading-5 text-[#8a897f]">A live Printify shipping quote is not a completed order. Taxes and payment checkout are still being integrated.</p><button type="button" disabled className="mt-4 w-full rounded-full bg-[#20211e] px-6 py-3.5 text-sm text-white opacity-40">Secure checkout — coming next</button></div></>}
     </aside></div>}
   </main>;
 }
