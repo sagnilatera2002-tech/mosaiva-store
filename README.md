@@ -11,10 +11,10 @@ React + TypeScript storefront using Vite, Tailwind CSS 4, and Vercel.
 - Product details, available variant selection, and USD price display
 - Shopping bag with quantity controls and subtotal calculation
 
-The live catalogue requires the store owner's Printify API token and shop ID in Vercel's server-side environment variables. The API endpoint reads only visible products and available variants. It never sends the API token to the browser.
+The live catalogue and shipping calculator require the store owner's Printify API token and shop ID in Vercel's server-side environment variables. The catalogue endpoint reads visible products and available variants. Both endpoints keep the API token on the server and never send it to the browser. Shipping options are calculated by Printify for the exact cart and destination; the customer-facing total is still an estimate before taxes.
 
 ## Not enabled yet
-- Destination-specific shipping quotes
+- Destination-specific shipping quotes through the Printify shipping calculator
 - Taxes and final checkout total
 - Payment processing
 - Paid order submission to Printify
